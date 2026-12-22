@@ -1,0 +1,421 @@
+@import "tailwindcss";
+
+/* Class-based dark mode: `.dark` on <html> is set by /theme-init.js before first paint. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Fonts (self-hosted, latin subset, SIL OFL; see public/fonts/LICENSE.md) ---------- */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* ---------- Color tokens (swap per theme) ---------- */
+:root {
+  --paper: #f5f4f0;
+  --card: #ffffff;
+  --ink: #17181b;
+  --muted: #696c74;
+  --faint: #9a9ca3;
+  --line: #e2e0da;
+  --grid: rgb(23 24 27 / 0.055);
+  --accent: #0b7a66;
+  --accent-soft: rgb(11 122 102 / 0.1);
+  --sky-top: #9fc4e6;
+  --sky-mid: #dfe8ee;
+}
+.dark {
+  --paper: #0e0f11;
+  --card: #16171a;
+  --ink: #ecebe7;
+  --muted: #9a9ca3;
+  --faint: #6b6e76;
+  --line: #26282d;
+  --grid: rgb(255 255 255 / 0.04);
+  --accent: #42d6b6;
+  --accent-soft: rgb(66 214 182 / 0.12);
+  --sky-top: #1c2747;
+  --sky-mid: #131826;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+}
+
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  /* Motion: strong ease-outs feel responsive; keep UI durations ~150-300ms. */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-enter: enter 700ms var(--ease-out-expo) both;
+  --animate-rise: rise 800ms var(--ease-out-expo) both;
+  --animate-pulse-ring: pulse-ring 2s var(--ease-out-quart) infinite;
+  --animate-drift: drift 90s linear infinite;
+
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+    to { opacity: 1; transform: none; filter: none; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(0.35em) rotate(4deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.6; }
+    80%, 100% { transform: scale(2.4); opacity: 0; }
+  }
+  @keyframes drift {
+    from { mask-position: 0 0; -webkit-mask-position: 0 0; }
+    to { mask-position: 480px 0; -webkit-mask-position: 480px 0; }
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-paper text-ink antialiased;
+    color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 2rem;
+  }
+  html.dark { color-scheme: dark; }
+  /* Graph-paper background: two 1px line gradients on a 24px grid. */
+  /* Drawn as an overlay above the sky band (z -5 vs -10) so the grid shows through it, as on paper. */
+  body::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 -z-[5];
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+  ::selection { @apply bg-accent text-paper; }
+  :focus-visible { @apply rounded-sm outline-2 outline-offset-4 outline-accent; }
+}
+
+@layer components {
+  /* ----- Sky band at the top of the page: gradient + pixel dither dissolving into the paper ----- */
+  .sky {
+    @apply pointer-events-none absolute inset-x-0 top-0 -z-10 h-64;
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 60%);
+    /* Fade the whole band (gradient + pixels) out so the graph paper shows through below it. */
+    mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  }
+  .sky::after {
+    content: "";
+    @apply absolute inset-0 animate-drift;
+    /* Translucent pixels: the sky tint bleeds through them instead of punching flat paper holes. */
+    background-color: color-mix(in srgb, var(--paper) 70%, transparent);
+    mask-image: url("/pixel-dither.svg");
+    mask-size: 480px 200px;
+    mask-repeat: repeat-x;
+    -webkit-mask-image: url("/pixel-dither.svg");
+    -webkit-mask-size: 480px 200px;
+    -webkit-mask-repeat: repeat-x;
+  }
+
+  /* ----- Human ⇄ Machine switch: floating sticker pill, bottom centre (like the old site) ----- */
+  .mode-dock {
+    @apply fixed inset-x-0 bottom-5 z-40 flex justify-center pointer-events-none sm:bottom-8;
+    view-transition-name: mode-dock;
+  }
+  .mode-switch {
+    @apply pointer-events-auto relative grid h-11 grid-cols-2 border border-ink p-1 font-mono text-xs backdrop-blur-md;
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    box-shadow: 3px 3px 0 var(--accent);
+    animation: dock-in 700ms var(--ease-spring) 300ms both;
+  }
+  /* Only on the first page of a visit: later pages keep it still (it's a named view-transition element). */
+  html[data-nav] .mode-switch { animation: none; }
+  @keyframes dock-in { from { translate: 0 calc(100% + 2rem); } }
+  .mode-thumb {
+    @apply pointer-events-none absolute top-1 bottom-1 left-1 bg-ink;
+    width: calc(50% - 4px);
+    view-transition-name: mode-thumb;
+    transition: translate 420ms var(--ease-spring);
+  }
+  .mode-switch[data-mode="machine"] .mode-thumb { translate: 100% 0; }
+  /* Hovering the other side "pulls" the thumb a little toward it: a hint that it moves. */
+  .mode-switch[data-mode="human"]:has([data-option="machine"]:hover) .mode-thumb { translate: 6px 0; }
+  .mode-switch[data-mode="machine"]:has([data-option="human"]:hover) .mode-thumb { translate: calc(100% - 6px) 0; }
+  .mode-option {
+    @apply relative z-10 flex items-center justify-center gap-1.5 px-2.5 text-muted transition-colors duration-300 hover:text-ink sm:px-3.5;
+  }
+  .mode-option[aria-current] { @apply text-paper hover:text-paper; }
+  .mode-option svg { transition: rotate 400ms var(--ease-spring), scale 400ms var(--ease-spring); }
+  .mode-option:hover svg { rotate: -8deg; scale: 1.1; }
+  .mode-option[aria-current] .mode-kbd { display: none !important; }
+  .mode-kbd { @apply ml-1 hidden border border-current px-1 text-[10px] leading-4 opacity-60 sm:[@media(hover:hover)]:inline-block; }
+
+  /* ----- Experience: expandable "Read more" (native <details>, animated where supported) ----- */
+  .xp-toggle {
+    @apply inline-flex cursor-pointer list-none items-center gap-2 font-mono text-xs text-ink select-none;
+  }
+  .xp-toggle::-webkit-details-marker { display: none; }
+  .xp-toggle:hover .xp-icon { rotate: 90deg; }
+  .xp-icon {
+    @apply relative grid size-4 place-items-center border border-ink bg-card;
+    box-shadow: 1.5px 1.5px 0 var(--accent);
+    transition: rotate 400ms var(--ease-spring);
+  }
+  .xp-icon::before, .xp-icon::after { content: ""; @apply absolute h-px w-2 bg-current; }
+  .xp-icon::after { rotate: 90deg; transition: scale 300ms var(--ease-out-quart); }
+  .xp[open] .xp-icon::after { scale: 0 1; }
+  .xp[open] .xp-toggle:hover .xp-icon { rotate: 180deg; }
+  .xp-less { display: none; }
+  .xp[open] .xp-more { display: none; }
+  .xp[open] .xp-less { display: inline; }
+  /* Height animation: Chrome/Edge 131+ (::details-content + interpolate-size). Others open instantly. */
+  .xp { interpolate-size: allow-keywords; }
+  .xp::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition: block-size 500ms var(--ease-out-expo), content-visibility 500ms allow-discrete;
+  }
+  .xp[open]::details-content { block-size: auto; }
+  .xp-body { @apply pt-4 pb-1; }
+  .xp-list { @apply max-w-xl space-y-2 text-[15px] leading-relaxed text-muted; }
+  .xp-list > li { @apply relative pl-5; }
+  .xp-list > li::before {
+    content: ""; @apply absolute top-[0.6em] left-0 size-1.5 rotate-45 bg-accent;
+  }
+  /* Highlights cascade in each time the panel opens. */
+  .xp[open] .xp-list > li { animation: enter 500ms var(--ease-out-expo) both; }
+  .xp[open] .xp-list > li:nth-child(1) { animation-delay: 60ms; }
+  .xp[open] .xp-list > li:nth-child(2) { animation-delay: 110ms; }
+  .xp[open] .xp-list > li:nth-child(3) { animation-delay: 160ms; }
+  .xp[open] .xp-list > li:nth-child(4) { animation-delay: 210ms; }
+  .xp[open] .xp-list > li:nth-child(5) { animation-delay: 260ms; }
+  .xp[open] .xp-list > li:nth-child(6) { animation-delay: 310ms; }
+  .xp[open] .xp-list > li:nth-child(n + 7) { animation-delay: 360ms; }
+
+  /* ----- Bento tiles (Selected work) ----- */
+  .bento { transition: translate 500ms var(--ease-out-expo), box-shadow 500ms var(--ease-out-expo); }
+  .bento:hover { translate: 0 -4px; }
+  .bento-visual {
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 12px 12px;
+    transition: background-color 400ms var(--ease-out-quart);
+  }
+  .bento:hover .bento-visual { background-color: color-mix(in srgb, var(--accent) 7%, var(--paper)); }
+  .bento-icon {
+    box-shadow: 4px 4px 0 var(--accent);
+    rotate: -3deg;
+    transition: rotate 500ms var(--ease-spring), scale 500ms var(--ease-spring), box-shadow 300ms var(--ease-out-quart);
+  }
+  li:nth-child(even) > .bento .bento-icon { rotate: 3deg; }
+  .bento:hover .bento-icon { rotate: 0deg !important; scale: 1.06; box-shadow: 6px 7px 0 var(--accent); }
+
+  /* ----- Gear cards ----- */
+  .gear { transition: translate 500ms var(--ease-out-expo); }
+  .gear:hover { translate: 0 -4px; }
+  .gear-icon {
+    box-shadow: 3px 3px 0 var(--accent);
+    rotate: -3deg;
+    transition: rotate 500ms var(--ease-spring), box-shadow 300ms var(--ease-out-quart);
+  }
+  .gear:nth-child(even) .gear-icon { rotate: 3deg; }
+  .gear:hover .gear-icon { rotate: 0deg; box-shadow: 5px 6px 0 var(--accent); }
+  .gear:hover .gear-icon svg { animation: wiggle 600ms var(--ease-spring); }
+  @keyframes wiggle { 30% { rotate: -10deg; } 60% { rotate: 6deg; } }
+
+  /* ----- Machine view: code panel ----- */
+  .code { counter-reset: line; }
+  .code-line {
+    @apply grid min-h-[1.7em] gap-4;
+    grid-template-columns: 2.5rem 1fr;
+  }
+  .code-line::before {
+    counter-increment: line;
+    content: counter(line);
+    @apply text-right text-faint select-none;
+  }
+  .code-line > span { @apply break-words whitespace-pre-wrap; min-width: 0; }
+  .code-line:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .tok-h { @apply font-semibold text-accent; }
+  .tok-q { @apply text-muted italic; }
+  .tok-p { @apply text-faint; }
+  .tok-k { @apply text-accent; }
+  .tok-u { @apply text-ink underline decoration-line underline-offset-2; }
+  .tok-s { @apply text-ink; }
+  .tok-n { @apply text-accent italic; }
+  /* "Printing" reveal when a panel appears, plus a blinking caret at the end. */
+  .code-panel:not([hidden]) .code { animation: print 900ms var(--ease-out-quart) both; }
+  @keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  .caret { @apply ml-0.5 inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] bg-accent; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ----- Back-to-top sticker: hidden until the header scrolls away, fills as you read ----- */
+  .to-top {
+    @apply fixed right-5 bottom-5 z-30 grid size-11 place-items-center overflow-hidden border border-ink bg-card text-ink sm:right-8 sm:bottom-8;
+    box-shadow: 3px 3px 0 var(--accent);
+    rotate: -3deg;
+    transition:
+      opacity 300ms var(--ease-out-quart),
+      translate 400ms var(--ease-spring),
+      rotate 300ms var(--ease-spring),
+      box-shadow 300ms var(--ease-out-quart),
+      visibility 0s linear 0s;
+  }
+  /* Only hide it when JS is there to reveal it again; without JS it is a plain, always-visible link. */
+  .js .to-top:not([data-visible]) {
+    @apply pointer-events-none invisible opacity-0;
+    translate: 0 1rem;
+    transition-property: opacity, translate, rotate, box-shadow, visibility;
+    transition-delay: 0s, 0s, 0s, 0s, 300ms;
+  }
+  .to-top:hover { rotate: 0deg; translate: -1px -2px; box-shadow: 5px 6px 0 var(--accent); }
+  .to-top:active { translate: 1px 1px; box-shadow: 1px 1px 0 var(--accent); }
+  .to-top svg { transition: translate 300ms var(--ease-spring); }
+  .to-top:hover svg { translate: 0 -2px; }
+  /* Reading progress: a hairline along the bottom edge, driven by the scroll position (no JS). */
+  .to-top-progress { @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent; scale: 0 1; }
+  @supports (animation-timeline: scroll()) {
+    .to-top-progress { animation: to-top-fill linear both; }
+    /* Separate, more specific rule: the CSS minifier would otherwise fold the timeline into the
+       `animation` shorthand, which browsers reject. `root`, because overflow:hidden makes the button
+       itself the nearest scroller. */
+    .to-top > .to-top-progress { animation-timeline: scroll(root); }
+  }
+  @keyframes to-top-fill { to { scale: 1 1; } }
+
+  /* ----- Staggered entrance: add `.stagger` to a parent ----- */
+  .stagger > * { @apply animate-enter; }
+  .stagger > :nth-child(1) { animation-delay: 0ms; }
+  .stagger > :nth-child(2) { animation-delay: 80ms; }
+  .stagger > :nth-child(3) { animation-delay: 160ms; }
+  .stagger > :nth-child(4) { animation-delay: 240ms; }
+  .stagger > :nth-child(5) { animation-delay: 320ms; }
+  .stagger > :nth-child(6) { animation-delay: 400ms; }
+  .stagger > :nth-child(n + 7) { animation-delay: 480ms; }
+
+  /* ----- Word-by-word headline: each word is a <span> that rises in turn ----- */
+  .words > span { @apply inline-block animate-rise; }
+  .words > span:nth-child(1) { animation-delay: 125ms; }
+  .words > span:nth-child(2) { animation-delay: 170ms; }
+  .words > span:nth-child(3) { animation-delay: 215ms; }
+  .words > span:nth-child(4) { animation-delay: 260ms; }
+  .words > span:nth-child(5) { animation-delay: 305ms; }
+  .words > span:nth-child(6) { animation-delay: 350ms; }
+  .words > span:nth-child(7) { animation-delay: 395ms; }
+  .words > span:nth-child(8) { animation-delay: 440ms; }
+  .words > span:nth-child(9) { animation-delay: 485ms; }
+  .words > span:nth-child(10) { animation-delay: 530ms; }
+  .words > span:nth-child(11) { animation-delay: 575ms; }
+  .words > span:nth-child(12) { animation-delay: 620ms; }
+  .words > span:nth-child(13) { animation-delay: 665ms; }
+  .words > span:nth-child(14) { animation-delay: 710ms; }
+  .words > span:nth-child(15) { animation-delay: 755ms; }
+  .words > span:nth-child(16) { animation-delay: 800ms; }
+  .words > span:nth-child(17) { animation-delay: 845ms; }
+  .words > span:nth-child(18) { animation-delay: 890ms; }
+  .words > span:nth-child(19) { animation-delay: 935ms; }
+  .words > span:nth-child(20) { animation-delay: 980ms; }
+  .words > span:nth-child(21) { animation-delay: 1025ms; }
+  .words > span:nth-child(22) { animation-delay: 1070ms; }
+  .words > span:nth-child(23) { animation-delay: 1115ms; }
+  .words > span:nth-child(24) { animation-delay: 1160ms; }
+  .words > span:nth-child(n + 25) { animation-delay: 1200ms; }
+
+  /* ----- Underline that draws in from the left on hover ----- */
+  .link-draw {
+    background: linear-gradient(currentColor, currentColor) no-repeat left bottom / 0% 1px;
+    transition: background-size 300ms var(--ease-out-quart);
+  }
+  .link-draw:hover, .link-draw:focus-visible { background-size: 100% 1px; }
+
+  /* ----- Sticker chips: tilted, hard offset shadow; straighten + lift on hover ----- */
+  .sticker {
+    @apply inline-block border border-ink bg-card px-2.5 py-1 font-mono text-[13px] text-ink;
+    box-shadow: 3px 3px 0 var(--accent);
+    transition: rotate 300ms var(--ease-spring), translate 300ms var(--ease-spring), box-shadow 300ms var(--ease-out-quart);
+  }
+  .sticker:hover { rotate: 0deg !important; translate: -1px -2px; box-shadow: 5px 6px 0 var(--accent); }
+  .stickers > :nth-child(6n + 1) { rotate: -1.5deg; }
+  .stickers > :nth-child(6n + 2) { rotate: 1deg; }
+  .stickers > :nth-child(6n + 3) { rotate: -0.5deg; }
+  .stickers > :nth-child(6n + 4) { rotate: 1.5deg; }
+  .stickers > :nth-child(6n + 5) { rotate: -1deg; }
+  .stickers > :nth-child(6n + 6) { rotate: 0.5deg; }
+
+  /* ----- Paper card with a strip of "tape" on top ----- */
+  .paper {
+    @apply relative border border-line bg-card;
+    box-shadow: 0 1px 0 var(--line), 6px 6px 0 -1px var(--paper), 6px 6px 0 0 var(--line);
+  }
+  .tape::before {
+    content: "";
+    @apply absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 border border-dashed border-faint/60;
+    background: repeating-linear-gradient(-45deg, var(--accent-soft) 0 4px, transparent 4px 8px), var(--paper);
+    rotate: -2deg;
+    opacity: 0.9;
+  }
+  .tape-left::before { left: 2rem; translate: 0 0; rotate: -6deg; }
+}
+
+/* ---------- View transitions ---------- */
+/* Cross-page: native cross-document transitions, zero JS (Chrome 126+, Safari 18.2+; others just navigate). */
+@view-transition { navigation: auto; }
+header#top { view-transition-name: site-header; }
+::view-transition-group(mode-thumb) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-spring);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--ease-out-quart);
+}
+
+/* Theme toggle: the new theme is revealed as a growing circle (animated from ThemeToggle.astro). */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---------- Respect reduced motion everywhere ---------- */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
