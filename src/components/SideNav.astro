@@ -1,0 +1,81 @@
+---
+// Fixed section index on wide screens; the active section is tracked with IntersectionObserver.
+interface Props { items: { id: string; label: string }[] }
+const { items } = Astro.props;
+---
+
+<nav aria-label="Sections" class="fixed top-1/2 left-6 z-10 hidden -translate-y-1/2 xl:block">
+  <ul class="space-y-3 font-mono text-[11px] uppercase tracking-[0.18em]">
+    {items.map((item) => (
+      <li>
+        <a
+          href={`#${item.id}`}
+          data-spy={item.id}
+          class="group flex items-center gap-3 text-faint transition-colors duration-200 hover:text-ink data-[active]:text-accent"
+        >
+          <span class="h-px w-4 bg-current transition-[width] duration-300 ease-out-quart group-hover:w-6 group-data-[active]:w-8" aria-hidden="true"></span>
+          {item.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  // Scroll-spy. The active section is the last one whose top has passed 30% of the viewport; at the
+  // very bottom of the page the last section wins (short sections like Contact can't scroll that far).
+  // Clicking a link highlights it immediately and holds it until the smooth scroll settles.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+  const sections = links
+    .map((a) => document.getElementById(a.dataset.spy!))
+    .filter((el): el is HTMLElement => !!el);
+
+  let lockedId: string | null = null;
+  let unlockTimer: number | undefined;
+
+  function setActive(id: string | null) {
+    links.forEach((a) => {
+      const on = a.dataset.spy === id;
+      a.toggleAttribute('data-active', on);
+      if (on) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function compute() {
+    if (lockedId) return setActive(lockedId);
+    const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) return setActive(sections.at(-1)?.id ?? null);
+    const line = innerHeight * 0.3;
+    let current: string | null = null;
+    for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s.id;
+    setActive(current);
+  }
+
+  let ticking = false;
+  addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; compute(); });
+    }
+    // Release a click lock once scrolling has been quiet for a moment.
+    if (lockedId) {
+      clearTimeout(unlockTimer);
+      unlockTimer = window.setTimeout(() => { lockedId = null; compute(); }, 150);
+    }
+  }, { passive: true });
+  addEventListener('resize', compute, { passive: true });
+
+  // Any in-page link to a tracked section (side nav, hero, header) highlights its target right away.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    const id = a?.getAttribute('href')?.slice(1);
+    if (!id || !sections.some((s) => s.id === id)) return;
+    lockedId = id;
+    setActive(id);
+    clearTimeout(unlockTimer);
+    unlockTimer = window.setTimeout(() => { lockedId = null; compute(); }, 1200);
+  });
+
+  compute();
+</script>

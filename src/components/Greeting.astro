@@ -1,0 +1,15 @@
+---
+// "Good evening from India": time-of-day greeting in the visitor's local time.
+// The HTML ships a neutral "Hello" so the page is correct without JS.
+import { site } from '../site';
+---
+
+<p class="font-mono text-[13px] text-muted">
+  <span data-greeting class="text-accent">Hello</span> from {site.location}
+</p>
+
+<script>
+  const h = new Date().getHours();
+  const greeting = h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Up late?';
+  document.querySelectorAll('[data-greeting]').forEach((el) => (el.textContent = greeting));
+</script>

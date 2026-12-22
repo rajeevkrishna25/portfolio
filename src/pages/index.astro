@@ -1,0 +1,216 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Greeting from '../components/Greeting.astro';
+import SectionLabel from '../components/SectionLabel.astro';
+import SideNav from '../components/SideNav.astro';
+import BentoCard from '../components/BentoCard.astro';
+import GearIcon from '../components/GearIcon.astro';
+import ArchiveCard from '../components/ArchiveCard.astro';
+import { site } from '../site';
+
+const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const featured = all.filter((p) => p.data.featured);
+const archive = all.filter((p) => !p.data.featured);
+
+const sections = [
+  { id: 'now', label: 'Now' },
+  { id: 'work', label: 'Work' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'gear', label: 'Gear' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'credits', label: 'Credits' },
+];
+
+// Hero headline → words, so each can rise in turn. `glue` = no space before (e.g. a comma).
+const headline = [{ text: `I'm ${site.firstName}. ` }, ...site.headline] as { text: string; serif?: boolean }[];
+type Word = { t: string; serif: boolean; tail?: string };
+const words: Word[] = [];
+headline.forEach((seg, i) => {
+  // A token with no space on either side (e.g. the "," after a serif phrase) rides along with the
+  // previous word as its `tail`, so the line can't break between them. It keeps the sans style.
+  const joined = i > 0 && !/\s$/.test(headline[i - 1].text) && !/^\s/.test(seg.text);
+  seg.text.split(' ').forEach((t, j) => {
+    if (!t) return;
+    if (j === 0 && joined && words.length) words[words.length - 1].tail = t;
+    else words.push({ t, serif: !!seg.serif });
+  });
+});
+
+const contact = [
+  { label: 'GitHub', href: site.links.github },
+  { label: 'LinkedIn', href: site.links.linkedin },
+  { label: 'X', href: site.links.x },
+];
+
+// Projects list for search engines (ItemList of featured work).
+const schema = [
+  {
+    '@type': 'ProfilePage',
+    '@id': `${site.url}/#profile`,
+    url: site.url,
+    mainEntity: { '@id': `${site.url}/#person` },
+    hasPart: {
+      '@type': 'ItemList',
+      itemListElement: all.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${site.url}/projects/${p.id}/`,
+        name: p.data.name,
+      })),
+    },
+  },
+];
+---
+
+<Base type="profile" schema={schema}>
+  <SideNav items={sections} />
+
+  <!-- Hero -->
+  <section class="stagger" aria-labelledby="hero-title">
+    <Greeting />
+    <h1 id="hero-title" class="words mt-4 font-display text-[2.5rem] leading-[1.05] font-bold tracking-[-0.04em] text-pretty sm:text-[3.6rem] lg:-mr-20 lg:text-[3.8rem] xl:-mr-40 xl:text-[4rem]">
+      {words.map((w, k) => (
+        <>{k > 0 && ' '}<span><span class:list={[w.serif && 'font-serif text-[1.08em] font-normal italic tracking-[-0.01em]']}>{w.t}</span>{w.tail}</span></>
+      ))}
+    </h1>
+    <div class="mt-8 max-w-xl space-y-3 text-[17px] leading-relaxed text-muted">
+      {site.about.map((line) => <p>{line}</p>)}
+    </div>
+    <ul class="stickers mt-8 flex max-w-xl flex-wrap gap-3" aria-label="How I work">
+      {site.traits.map((t) => <li class="sticker">{t}</li>)}
+    </ul>
+    <p class="mt-10 inline-flex items-center gap-2 font-mono text-xs text-muted">
+      <span class="relative flex size-2">
+        <span class="absolute inset-0 animate-pulse-ring rounded-full bg-accent"></span>
+        <span class="relative size-2 rounded-full bg-accent"></span>
+      </span>
+      Open to software, product & analyst roles
+    </p>
+  </section>
+
+  <!-- Now -->
+  <section id="now" class="mt-28" aria-label="Now">
+    <SectionLabel label="Now" />
+    <dl class="grid gap-x-8 gap-y-6 sm:grid-cols-[8rem_1fr]">
+      {site.now.map((item, i) => (
+        <>
+          <dt class:list={['font-mono text-[11px] uppercase tracking-[0.18em] pt-1', i === 0 ? 'text-accent' : 'text-muted']}>
+            {i === 0 && <span class="mr-1.5 inline-block size-1.5 bg-accent align-middle" aria-hidden="true" />}{item.label}
+          </dt>
+          <dd class="leading-relaxed">{item.text}</dd>
+        </>
+      ))}
+    </dl>
+  </section>
+
+  <!-- Work -->
+  <section id="work" class="mt-28" aria-label="Selected work">
+    <SectionLabel label="Selected work" />
+    <ul class="grid gap-5 sm:auto-rows-[minmax(12.5rem,auto)] sm:grid-cols-6">
+      {featured.map((project, i) => <BentoCard project={project} index={i} />)}
+    </ul>
+
+    {archive.length > 0 && (
+      <div class="mt-20">
+        <SectionLabel label="More work" as="p" />
+        <ul class="grid gap-8 sm:grid-cols-2">
+          {archive.map((project, i) => <ArchiveCard project={project} number={featured.length + i + 1} />)}
+        </ul>
+      </div>
+    )}
+  </section>
+
+  <!-- Experience -->
+  <section id="experience" class="mt-28" aria-label="Experience">
+    <SectionLabel label="Experience" />
+    <ol class="relative space-y-10 border-l border-line pl-6">
+      {site.experience.map((job, i) => (
+        <li class="relative">
+          <span class:list={['absolute top-2 -left-[29px] size-2.5 rotate-45 border border-ink', i === 0 ? 'bg-accent' : 'bg-card']} aria-hidden="true"></span>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 class="font-display text-xl font-semibold tracking-tight">{job.company}</h3>
+            <p class="font-mono text-xs text-muted">{job.dates}</p>
+          </div>
+          <p class="mt-0.5 font-mono text-xs uppercase tracking-[0.14em] text-muted">{job.title}</p>
+          <p class="mt-3 max-w-xl leading-relaxed text-muted">{job.summary}</p>
+          <details class="xp mt-3" name="experience">
+            <summary class="xp-toggle">
+              <span class="xp-icon" aria-hidden="true"></span>
+              <span class="xp-more">Read more</span><span class="xp-less">Show less</span>
+              <span class="sr-only"> about {job.title} at {job.company}</span>
+            </summary>
+            <div class="xp-body">
+              <ul class="xp-list" aria-label={`Highlights at ${job.company}`}>
+                {job.highlights.map((h) => <li>{h}</li>)}
+              </ul>
+              <ul class="stickers mt-5 flex flex-wrap gap-2" aria-label="Stack">
+                {job.stack.map((t) => <li class="sticker !px-2 !py-0.5 !text-[11px]">{t}</li>)}
+              </ul>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- Gear -->
+  <section id="gear" class="mt-28" aria-label="Gear">
+    <SectionLabel label="Gear" />
+    <p class="-mt-2 mb-8 max-w-lg text-muted">What I build, test and listen on every day.</p>
+    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      {site.gear.map((g) => (
+        <li class="gear paper group flex flex-col p-4">
+          <span class="gear-icon grid size-14 place-items-center border border-ink bg-card text-ink">
+            <GearIcon name={g.icon} class="size-7" />
+          </span>
+          <p class="mt-5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">{g.kind}</p>
+          <p class="mt-1 font-display text-[17px] leading-snug font-semibold tracking-tight">{g.name}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="mt-28" aria-label="Contact">
+    <SectionLabel label="Contact" />
+    <h2 class="font-display text-4xl font-bold tracking-[-0.035em] sm:text-5xl">
+      Have a problem worth solving?
+    </h2>
+    <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
+      I'm happy to talk about roles in software, product or analytics, or just compare notes.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center gap-4">
+      <a href={site.links.email} class="sticker !rotate-0 !px-4 !py-2 !text-sm">Say hello →</a>
+      <a href={site.links.calendly} target="_blank" rel="noopener noreferrer" class="link-draw pb-0.5 font-mono text-sm">Book a call ↗</a>
+    </div>
+    <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm text-muted">
+      {contact.map((c) => (
+        <li><a href={c.href} target="_blank" rel="noopener noreferrer" class="link-draw pb-0.5 transition-colors hover:text-ink">{c.label} ↗</a></li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Credits -->
+  <section id="credits" class="mt-28" aria-label="Credits">
+    <SectionLabel label="Credits" />
+    <p class="-mt-2 mb-8 max-w-lg text-muted">
+      This site stands on other people's work. <span class="font-serif text-lg italic text-ink">Thank you</span> to:
+    </p>
+    <ul class="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+      {site.credits.map((c) => (
+        <li class="credit border-l border-line pl-4 transition-colors duration-300 hover:border-accent">
+          {'href' in c ? (
+            <a href={c.href} target="_blank" rel="noopener noreferrer" class="group inline-flex items-baseline gap-1.5 font-display text-[17px] font-semibold tracking-tight">
+              <span class="link-draw pb-0.5">{c.name}</span>
+              <span class="text-faint transition-[translate,color] duration-300 ease-spring group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <p class="font-display text-[17px] font-semibold tracking-tight">{c.name}</p>
+          )}
+          <p class="mt-1.5 text-sm leading-relaxed text-muted">{c.what}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
