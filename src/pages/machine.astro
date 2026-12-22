@@ -1,0 +1,182 @@
+---
+// Machine view: the whole portfolio as plain Markdown and JSON, shown in a terminal-style viewer.
+// Everything is rendered at build time; the script only switches tabs and copies text.
+import Base from '../layouts/Base.astro';
+import SectionLabel from '../components/SectionLabel.astro';
+import { site } from '../site';
+import { highlightJson, highlightMarkdown, machineRoutes, portfolioJson, portfolioMarkdown, type Token } from '../lib/machine';
+
+const markdown = await portfolioMarkdown();
+const json = await portfolioJson();
+
+const kb = (s: string) => `${(new TextEncoder().encode(s).length / 1024).toFixed(1)} KB`;
+const lineCount = (s: string) => s.replace(/\n$/, '').split('\n').length;
+
+const panels = [
+  { id: 'md', file: 'llms-full.txt', href: machineRoutes.markdown, type: 'text/markdown', text: markdown, lines: highlightMarkdown(markdown) },
+  { id: 'json', file: 'portfolio.json', href: machineRoutes.json, type: 'application/json', text: json, lines: highlightJson(json) },
+] as const;
+
+const endpoints = [
+  { href: machineRoutes.index, label: '/llms.txt', note: 'Short index for AI assistants' },
+  { href: machineRoutes.markdown, label: '/llms-full.txt', note: 'Everything, as Markdown' },
+  { href: machineRoutes.json, label: '/portfolio.json', note: 'Structured data' },
+  { href: '/sitemap-index.xml', label: '/sitemap-index.xml', note: 'Every page, for crawlers' },
+];
+
+const schema = [
+  {
+    '@type': 'WebPage',
+    '@id': `${site.url}/machine/#page`,
+    name: `${site.name}, machine view`,
+    url: `${site.url}/machine/`,
+    about: { '@id': `${site.url}/#person` },
+    encoding: [
+      { '@type': 'MediaObject', contentUrl: `${site.url}${machineRoutes.markdown}`, encodingFormat: 'text/markdown' },
+      { '@type': 'MediaObject', contentUrl: `${site.url}${machineRoutes.json}`, encodingFormat: 'application/json' },
+    ],
+  },
+];
+
+const cls = (t: Token) => (t.kind ? `tok-${t.kind}` : undefined);
+---
+
+<Base
+  title="Machine view"
+  description={`${site.name}'s portfolio as plain Markdown and JSON, for crawlers, AI assistants and anyone who prefers raw text.`}
+  schema={schema}
+>
+  <section class="stagger" aria-labelledby="machine-title">
+    <p class="font-mono text-[13px] text-muted"><span class="text-accent">$</span> cat portfolio</p>
+    <h1 id="machine-title" class="mt-4 font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl">
+      Same portfolio, <span class="font-serif font-normal italic">without the paint.</span>
+    </h1>
+    <p class="mt-5 max-w-xl text-lg text-muted">
+      This is what crawlers and AI assistants read: plain text and structured data, generated from the same source as
+      the human site.<span class="hidden [@media(hover:hover)]:inline"> Press <kbd class="inline-block border border-ink bg-card px-1.5 font-mono text-xs text-ink shadow-[2px_2px_0_var(--accent)]">M</kbd> to
+      flip back.</span>
+    </p>
+
+    <ul class="mt-8 grid gap-3 sm:grid-cols-2" aria-label="Machine-readable endpoints">
+      {endpoints.map((e) => (
+        <li>
+          <a href={e.href} class="group flex items-baseline justify-between gap-3 border border-line bg-card/60 px-3 py-2.5 transition-[border-color,translate] duration-200 ease-out-quart hover:-translate-y-0.5 hover:border-ink">
+            <span class="shrink-0 font-mono text-[13px] whitespace-nowrap text-ink">{e.label}</span>
+            <span class="truncate text-xs text-muted">{e.note}</span>
+            <span class="text-faint transition-[translate,color] duration-300 ease-spring group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true">↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mt-16" aria-label="Source viewer">
+    <SectionLabel label="Source" as="p" />
+
+    <div class="paper" data-viewer>
+      <!-- Toolbar: file tabs + actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-2 py-2">
+        <div role="tablist" aria-label="Format" class="flex">
+          {panels.map((p, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${p.id}`}
+              aria-controls={`panel-${p.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              data-tab={p.id}
+              class="relative px-3 py-1.5 font-mono text-xs text-muted transition-colors duration-200 hover:text-ink aria-selected:text-ink after:absolute after:inset-x-3 after:-bottom-[9px] after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-[scale] after:duration-300 after:ease-out-quart aria-selected:after:scale-x-100"
+            >
+              {p.file}
+            </button>
+          ))}
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" data-copy class="group inline-flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs text-muted transition-colors duration-200 hover:text-ink">
+            <svg class="size-3.5 transition-[scale] duration-300 ease-spring group-active:scale-75" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="5.25" y="5.25" width="8.5" height="8.5" /><path d="M10.75 5.25V2.25h-8.5v8.5h3" />
+            </svg>
+            <span data-copy-label>Copy</span>
+          </button>
+          <a data-raw href={panels[0].href} class="inline-flex items-center gap-1 px-2.5 py-1.5 font-mono text-xs text-muted transition-colors duration-200 hover:text-ink">
+            Raw <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+
+      {panels.map((p, i) => (
+        <div
+          role="tabpanel"
+          id={`panel-${p.id}`}
+          aria-labelledby={`tab-${p.id}`}
+          class="code-panel"
+          data-panel={p.id}
+          data-href={p.href}
+          hidden={i !== 0}
+          tabindex="0"
+        >
+          <div class="code max-h-[70vh] overflow-auto px-3 py-4 font-mono text-[12.5px] leading-[1.7] sm:text-[13px]"><code class="block">{p.lines.map((line, n) => (
+            <span class="code-line"><span>{line.map((t) => <span class={cls(t)}>{t.text}</span>)}{n === p.lines.length - 1 && <span class="caret" aria-hidden="true"></span>}</span></span>
+          ))}</code></div>
+          <template data-source>{p.text}</template>
+          <div class="flex flex-wrap justify-between gap-2 border-t border-line px-3 py-2 font-mono text-[11px] tracking-wide text-faint uppercase">
+            <span>{p.type} · UTF-8</span>
+            <span>{lineCount(p.text)} lines · {kb(p.text)}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<script>
+  const viewer = document.querySelector<HTMLElement>('[data-viewer]');
+  if (viewer) {
+    const tabs = [...viewer.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const panels = [...viewer.querySelectorAll<HTMLElement>('[data-panel]')];
+    const raw = viewer.querySelector<HTMLAnchorElement>('[data-raw]')!;
+    const copyBtn = viewer.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const copyLabel = viewer.querySelector<HTMLElement>('[data-copy-label]')!;
+
+    const select = (id: string, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.tab === id;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach((p) => {
+        const on = p.dataset.panel === id;
+        p.hidden = !on;
+        if (on) raw.href = p.dataset.href!;
+      });
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab.dataset.tab!));
+      // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        select(next.dataset.tab!, true);
+      });
+    });
+
+    let timer: number | undefined;
+    copyBtn.addEventListener('click', async () => {
+      const panel = panels.find((p) => !p.hidden)!;
+      const text = panel.querySelector('template')!.content.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+        copyLabel.textContent = 'Copied ✓';
+      } catch {
+        copyLabel.textContent = 'Selected';
+        getSelection()?.selectAllChildren(panel.querySelector('code')!);
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (copyLabel.textContent = 'Copy'), 1600);
+    });
+  }
+</script>
