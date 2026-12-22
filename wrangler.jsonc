@@ -1,0 +1,13 @@
+// Cloudflare Workers static-assets deploy (no Worker script: assets only).
+// `name` must match the Worker's name in the Cloudflare dashboard.
+{
+  "name": "rajeevkrishna",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    // Serve dist/404.html with a 404 status for unknown URLs.
+    "not_found_handling": "404-page",
+    // /machine/ and /projects/x/ are folder index pages, so keep trailing slashes.
+    "html_handling": "auto-trailing-slash"
+  }
+}
