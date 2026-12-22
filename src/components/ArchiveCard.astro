@@ -1,0 +1,29 @@
+---
+// Smaller project in the "More work" grid.
+import type { CollectionEntry } from 'astro:content';
+import ProjectIcon from './ProjectIcon.astro';
+interface Props { project: CollectionEntry<'projects'>; number: number }
+const { project, number } = Astro.props;
+const { name, description, category, year, wip, icon } = project.data;
+---
+
+<li>
+  <a
+    href={`/projects/${project.id}/`}
+    class="paper tape tape-left group flex h-full flex-col p-5 transition-[translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-1"
+  >
+    <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+      {[String(number).padStart(2, '0'), category, wip ? 'In progress' : year].filter(Boolean).join(' · ')}
+    </p>
+    <div class="mt-3 flex items-center gap-3">
+      <span class="grid size-9 shrink-0 place-items-center border border-ink bg-card text-ink shadow-[2px_2px_0_var(--accent)] transition-[rotate,box-shadow] duration-300 ease-spring group-hover:-rotate-6 group-hover:shadow-[3px_3px_0_var(--accent)]">
+        <ProjectIcon name={icon} fallback={name} class="size-[18px] font-display text-base font-bold leading-none" />
+      </span>
+      <h3 class="font-display text-lg font-semibold tracking-tight">{name}</h3>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed text-muted">{description}</p>
+    <p class="mt-auto pt-5 font-mono text-xs">
+      Read more <span class="inline-block transition-transform duration-300 ease-out-quart group-hover:translate-x-1" aria-hidden="true">→</span>
+    </p>
+  </a>
+</li>
