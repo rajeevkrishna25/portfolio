@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rajeevkrishna.pages.dev/sitemap-index.xml
+
+# Machine-readable versions of this site (for AI assistants and agents)
+# Index:  https://rajeevkrishna.pages.dev/llms.txt
+# Full:   https://rajeevkrishna.pages.dev/llms-full.txt
+# JSON:   https://rajeevkrishna.pages.dev/portfolio.json
