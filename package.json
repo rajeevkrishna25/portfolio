@@ -1,0 +1,27 @@
+{
+  "name": "portfolio",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=11.10.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "security": "npm audit && npm audit signatures",
+    "pack:repo": "npx --yes repomix@1.19.0 --style xml --output repomix-output.xml"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.1",
+    "tailwindcss": "4.3.5"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
+  }
+}
