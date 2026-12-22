@@ -40,7 +40,7 @@ CSP rule: never add inline `<script>`/`<style>` or `style=""` attributes. Put sc
 Enforced by `.npmrc`:
 
 - `ignore-scripts=true`: dependency install scripts never run.
-- `min-release-age=7`: no version younger than 7 days gets installed.
+- `min-release-age=7`: no version younger than 7 days gets installed. Needs **npm 11.10+**: use it whenever you add or update a package. `engines` only asks for npm 10.9+ so Cloudflare Pages (npm 10.9.2) can run `npm ci`, which installs the exact lockfile and never resolves new versions.
 - `save-exact=true`: exact versions only; `package-lock.json` is committed.
 
 When adding a dependency:

@@ -25,6 +25,11 @@ Running log for the portfolio rebuild (Vite + React SPA → static Astro), deplo
 
 ## Log
 
+### 2026-12-22: Fix Cloudflare Pages build (EBADENGINE)
+- Cloudflare's build image ships npm 10.9.2 (Node 24.22.1). `engines.npm >=11.10.0` plus `engine-strict=true` made `npm clean-install` fail with EBADENGINE.
+- Lowered `engines.npm` to `>=10.9.0` (package.json + lockfile root). Node stays `>=22.12.0`.
+- Safe because CI only runs `npm ci` from the lockfile: exact versions, integrity-checked, install scripts still off. `min-release-age` only matters when adding or updating packages; do that locally with npm 11.10+ (noted in README).
+
 ### 2026-12-22: Wider hero, new site address
 - Removed every mention of radzhiv.dev. The site address is now **https://rajeevkrishna.pages.dev** (astro.config `site`, `site.url`, robots.txt, docs). It will be a new Cloudflare Pages project built from this repo, not the old radzhivkrishna project, which builds from the infected repo.
   - The "radzhiv.dev (v1)" credit became "My first portfolio", with no link to the old deployment.
