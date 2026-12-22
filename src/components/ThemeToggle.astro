@@ -1,0 +1,80 @@
+---
+// Light/dark toggle. Defaults to the system setting until the user picks one.
+// Animation: the new theme grows out of the button as a circle (View Transitions API),
+// while the sun/moon icon rotates and morphs. Falls back to an instant switch.
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="Toggle dark mode"
+  class="group relative grid size-9 place-items-center rounded-full text-muted transition-[color,background-color,scale] duration-200 ease-out-quart hover:bg-ink/5 hover:text-ink active:scale-90"
+>
+  <!-- Sun -->
+  <svg
+    class="absolute size-[18px] transition-[rotate,scale,opacity] duration-500 ease-spring dark:-rotate-90 dark:scale-0 dark:opacity-0"
+    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+  </svg>
+  <!-- Moon -->
+  <svg
+    class="absolute size-[18px] rotate-90 scale-0 opacity-0 transition-[rotate,scale,opacity] duration-500 ease-spring dark:rotate-0 dark:scale-100 dark:opacity-100"
+    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+  >
+    <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+  </svg>
+</button>
+
+<script>
+  const root = document.documentElement;
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function apply(dark: boolean) {
+    root.classList.toggle('dark', dark);
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+      btn.setAttribute('aria-pressed', String(dark)),
+    );
+  }
+
+  async function toggle(event: MouseEvent) {
+    const dark = !root.classList.contains('dark');
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+
+    if (!document.startViewTransition || reducedMotion.matches) {
+      apply(dark);
+      return;
+    }
+
+    // Circle grows from the click point (or the button center for keyboard clicks).
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    const x = event.clientX || rect.left + rect.width / 2;
+    const y = event.clientY || rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+    root.classList.add('theme-vt');
+    const transition = document.startViewTransition(() => apply(dark));
+    try {
+      await transition.ready;
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 550, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+      await transition.finished;
+    } finally {
+      root.classList.remove('theme-vt');
+    }
+  }
+
+  apply(root.classList.contains('dark'));
+  document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', toggle),
+  );
+  // Follow the OS setting live, unless the user has made an explicit choice.
+  media.addEventListener('change', (e) => {
+    if (!localStorage.getItem('theme')) apply(e.matches);
+  });
+</script>

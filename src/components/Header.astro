@@ -1,0 +1,36 @@
+---
+import { site } from '../site';
+import ThemeToggle from './ThemeToggle.astro';
+const nav = [
+  { href: site.links.email, label: 'Email' },
+  { href: site.links.linkedin, label: 'LinkedIn', external: true },
+  { href: site.links.github, label: 'GitHub', external: true },
+];
+---
+
+<header id="top">
+  <div class="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
+    <a href="/" class="group flex items-center gap-2.5" aria-label={`${site.name}, home`}>
+      <span class="grid size-8 place-items-center border border-ink bg-card font-display text-sm font-bold shadow-[2px_2px_0_var(--accent)] transition-[rotate,box-shadow] duration-300 ease-spring group-hover:-rotate-6 group-hover:shadow-[3px_3px_0_var(--accent)]" aria-hidden="true">R</span>
+      <span class="hidden font-mono text-[13px] sm:inline">{site.name}</span>
+    </a>
+    <div class="flex items-center gap-3 sm:gap-5">
+      <nav aria-label="Contact">
+        <ul class="flex gap-4 font-mono text-[13px] sm:gap-5">
+          {nav.map((item) => (
+            <li class:list={[item.label === 'GitHub' && 'hidden sm:block']}>
+              <a
+                href={item.href}
+                class="link-draw pb-0.5"
+                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {item.label}{item.external && <span class="text-muted" aria-hidden="true"> ↗</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>

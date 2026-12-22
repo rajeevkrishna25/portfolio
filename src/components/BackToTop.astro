@@ -1,0 +1,31 @@
+---
+// Back-to-top sticker. A real link to #top, so it works without JS; the script only adds
+// show/hide, a reduced-motion-aware smooth scroll and focus handling.
+---
+
+<a href="#top" class="to-top" data-to-top aria-label="Back to top">
+  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+    <path d="M8 13V3.5M3.5 8 8 3.5 12.5 8" />
+  </svg>
+  <span class="to-top-progress" aria-hidden="true"></span>
+</a>
+
+<script>
+  const button = document.querySelector<HTMLAnchorElement>('[data-to-top]');
+  const header = document.getElementById('top');
+
+  if (button && header) {
+    // Show the button once the header (and its links) has scrolled out of view.
+    new IntersectionObserver(([entry]) => {
+      button.toggleAttribute('data-visible', !entry.isIntersecting);
+    }).observe(header);
+
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      // Move keyboard focus to the start of the page without fighting the scroll.
+      header.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+    });
+  }
+</script>
