@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://rajeevkrishna.pages.dev',
+  site: 'https://rajeevkrishna.rajeevkrishna-work.workers.dev',
   output: 'static',
   // Emit CSS as files (no inline <style>) so the strict CSP in public/_headers works.
   build: { inlineStylesheets: 'never' },
